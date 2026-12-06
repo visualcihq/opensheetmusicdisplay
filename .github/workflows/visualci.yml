@@ -1,0 +1,30 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      # npm install also builds build/opensheetmusicdisplay.min.js (prepare)
+      - run: npm install
+      # Draws every sample in test/data to PNG with the OSMD test options,
+      # the same images that generate:blessed and generate:current make.
+      - name: Generate images
+        run: |
+          npm run generate:current
+          mkdir -p visualci-images
+          cp visual_regression/current/*.png visualci-images/
+          ls visualci-images | wc -l
+      - uses: DocSpring/visualci/clients/github-action@v0.2.33
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-images
